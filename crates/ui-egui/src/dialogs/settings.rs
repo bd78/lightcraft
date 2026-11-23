@@ -26,6 +26,7 @@ mod general;
 mod import;
 mod libraries;
 mod performance;
+mod profiles;
 mod slideshow;
 mod widgets;
 
@@ -37,6 +38,8 @@ use import::import_tab;
 pub(crate) use libraries::{can_switch_library, free_name};
 pub use libraries::{forget_library, library_name, new_library, open_library, open_library_name, recent_libraries, remember_library};
 use performance::performance_tab;
+use profiles::profiles_tab;
+pub(crate) use profiles::{add_camera_profile_folder_command, import_camera_profiles_command};
 use slideshow::slideshow_tab;
 pub(crate) use widgets::{check, choices, heading, hint, row};
 
@@ -56,6 +59,7 @@ pub const TABS: &[(&str, &str)] = &[
     ("faces", "Faces"),
     ("denoise", "AI Denoise"),
     ("aidefringe", "AI Defringe"),
+    ("profiles", "Profiles"),
 ];
 
 /// Preview cache sizes offered (MB; 0 = automatic: room for every photo of the library).
@@ -75,6 +79,7 @@ pub fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, tab: &str) {
         "faces" => crate::panels::faces::settings_tab(app, ui, &t),
         "denoise" => crate::panels::denoise::settings_tab(app, ui, &t),
         "aidefringe" => crate::panels::aidefringe::settings_tab(app, ui, &t),
+        "profiles" => profiles_tab(app, ui, &t),
         _ => general_tab(app, ui, &t),
     }
 }
@@ -82,6 +87,9 @@ pub fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, tab: &str) {
 /// The widest the Settings window's content gets, and the tallest its pages get: the window is
 /// one size on every tab, so it stays where it is as the tabs are gone through.
 const PAGE_SIZE: egui::Vec2 = egui::vec2(560.0, 640.0);
+
+/// The gap between two tabs of the tab bar.
+const TAB_GAP: f32 = 4.0;
 
 /// The least room in which a page scrolls by itself. In a window with less (far below the
 /// desktop minimum), the tabs and the page scroll together in the dialog's own scroll area.
@@ -116,7 +124,10 @@ const PINNED_PAGE_MIN_HEIGHT: f32 = 100.0;
 /// On Slideshow the slide preview is pinned between the tab bar and the page (where the room
 /// allows), and comes off that page's room.
 pub fn window(app: &mut LightcraftApp, ui: &mut egui::Ui, tab: &mut String, max_height: f32) {
-    ui.set_width((ui.ctx().content_rect().width() - 64.0).clamp(240.0, PAGE_SIZE.x));
+    // as wide as the tab bar on one line (in any language), at least the page's width, never wider than the app window
+    // leaves: there the tabs wrap
+    let tabs_w = TABS.iter().map(|(_, label)| crate::widgets::text_button_size(ui, label)).sum::<f32>() + TAB_GAP * (TABS.len() as f32 - 1.0);
+    ui.set_width((ui.ctx().content_rect().width() - 64.0).clamp(240.0, PAGE_SIZE.x.max(tabs_w.ceil())));
     let top = ui.cursor().top();
     // The page drawn is the one that was open when the frame began: a tab clicked now opens on
     // the next frame, so a text box on the page being left is drawn once more and saves what was
@@ -158,7 +169,7 @@ pub fn window(app: &mut LightcraftApp, ui: &mut egui::Ui, tab: &mut String, max_
     // (with something typed the page is what was found, of any tab: no tab is the open one)
     let filtering = !filter.text.trim().is_empty();
     ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
+        ui.spacing_mut().item_spacing = egui::vec2(TAB_GAP, 4.0);
         for (id, label) in TABS {
             if crate::widgets::text_button(ui, &format!("settingsTab-{id}"), label, shown == *id && !filtering).clicked() {
                 *tab = id.to_string();
