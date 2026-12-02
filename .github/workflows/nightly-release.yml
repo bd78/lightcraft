@@ -15,23 +15,30 @@ concurrency:
 
 env:
   INTEGRATION_BRANCH: rel/integration
-  FEATURE_BRANCHES: lrc-map orf-clean2 experiment/installed-adobe-dcp
+  FEATURE_BRANCHES: lrc-map experiment/installed-dcp orf-shared-decoder
   # Same craft-fonts revision as the official release.yml (Chinese/Japanese glyphs).
   CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
 
 jobs:
+  # origin/main fast-forwarded to upstream/main first, so the build starts from it
+  sync:
+    uses: ./.github/workflows/sync-main.yml
+    secrets: inherit
+
   nightly-build:
+    needs: sync
     runs-on: windows-latest
     defaults:
       run:
         shell: pwsh
     steps:
-      # rel/integration already holds every conflict resolved so far, so those are never hit again;
-      # each night only merges what is new on upstream/main and on the feature branches.
-      - name: Checkout integration branch
+      # rel/integration is rebuilt every night: the freshly synced main, then each feature branch
+      # merged on top. Nothing is carried over from earlier nights, so a feature branch has to merge
+      # into main by itself: when one stops doing so, merge main into that branch and resolve there.
+      - name: Checkout main
         uses: actions/checkout@v4
         with:
-          ref: ${{ env.INTEGRATION_BRANCH }}
+          ref: main
           fetch-depth: 0
 
       - name: Configure Git and remotes
@@ -45,8 +52,8 @@ jobs:
       # Only two kinds of conflict are resolved automatically, both "both branches appended at the
       # same place": locale JSON files (keep both key blocks, add the comma, check the JSON parses)
       # and docs Markdown (keep both sides' rows). Anything else (code, Cargo.toml) stops the run:
-      # resolve it once locally on rel/integration and push; later nights reuse that resolution.
-      - name: Merge upstream/main and feature branches
+      # merge main into the feature branch named in the error, resolve there and push it.
+      - name: Merge the feature branches
         run: |
           function Resolve-Known([string] $Path) {
             $mode = if ($Path -like 'crates/ui-egui/locales/*.json') { 'json' } elseif ($Path -like 'docs/*.md') { 'both' } else { return $false }
@@ -88,7 +95,7 @@ jobs:
                 foreach ($f in $left) { Write-Host "::error file=$f::merge conflict merging $Ref needs a manual resolution" }
                 git merge --abort
                 Write-Host "::endgroup::"
-                throw "Merging $Ref left conflicts in: $($left -join ', '). Resolve them once on $env:INTEGRATION_BRANCH locally and push."
+                throw "Merging $Ref left conflicts in: $($left -join ', '). Merge main into $Ref, resolve there and push it."
               }
               git commit --no-edit
               if ($LASTEXITCODE -ne 0) { throw "commit of the merge of $Ref failed" }
@@ -96,7 +103,7 @@ jobs:
             Write-Host "::endgroup::"
           }
 
-          Merge-Ref 'upstream/main'
+          # main is upstream/main already (the sync job); upstream is fetched for the version step
           foreach ($b in $env:FEATURE_BRANCHES -split '\s+') { Merge-Ref "origin/$b" }
           git log --oneline -8
 
@@ -155,6 +162,7 @@ jobs:
           compression-level: 0   # already a zip: don't compress it a second time
 
       # Pushed only after a green build, so the branch never holds a merge that doesn't compile.
-      # The version change is not committed (it was never staged).
+      # The version change is not committed (it was never staged). Forced: the branch is rebuilt
+      # from main every night, so it never descends from the previous night's.
       - name: Push integration branch
-        run: git push origin "HEAD:$env:INTEGRATION_BRANCH"
+        run: git push --force origin "HEAD:$env:INTEGRATION_BRANCH"

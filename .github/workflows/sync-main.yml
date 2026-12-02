@@ -1,11 +1,13 @@
 name: Sync main with upstream
 
-# Keeps the fork's main a plain copy of storytold/lightcraft main. Runs before the
-# nightly release build (02:00), so that build starts from a fresh main.
+# Keeps the fork's main a plain copy of storytold/lightcraft main. The nightly release build
+# (nightly-release.yml) calls it first, so that build starts from a fresh main; it can also be
+# run by hand.
 on:
-  schedule:
-    - cron: '8 1 * * *'   # every day at 01:08 Eastern time (EST/EDT)
-      timezone: 'America/Montreal'
+  workflow_call:
+    secrets:
+      SYNC_TOKEN:
+        required: false
   workflow_dispatch:
 
 permissions:
