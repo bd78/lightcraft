@@ -15,7 +15,7 @@ concurrency:
 
 env:
   INTEGRATION_BRANCH: rel/integration
-  FEATURE_BRANCHES: lrc-map experiment/installed-dcp orf-shared-decoder
+  FEATURE_BRANCHES: lrc-map experiment/installed-dcp origin/lrc-map-location-folders origin/lrc-map-lightroom-quick-wins
   # Same craft-fonts revision as the official release.yml (Chinese/Japanese glyphs).
   CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
 
