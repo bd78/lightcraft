@@ -21,9 +21,9 @@ env:
 
 jobs:
   # origin/main fast-forwarded to upstream/main first, so the build starts from it
-  sync:
-    uses: ./.github/workflows/sync-main.yml
-    secrets: inherit
+  #sync:
+  #  uses: ./.github/workflows/sync-main.yml
+  #  secrets: inherit
 
   nightly-build:
     needs: sync
