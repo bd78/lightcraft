@@ -15,7 +15,7 @@ concurrency:
 
 env:
   INTEGRATION_BRANCH: rel/integration
-  FEATURE_BRANCHES: chore/craft-libs-rev-bump-orf curve-import-bounded-read experiment/installed-dcp-on-main lrc-map-location-folders lrc-map-lightroom-quick-wins lrc-map-search-and-locations fix/map-library-switch-track-fit
+  FEATURE_BRANCHES: integration/craft-framework-orf curve-import-bounded-read experiment/installed-dcp-on-main lrc-map-location-folders lrc-map-lightroom-quick-wins lrc-map-search-and-locations fix/map-library-switch-track-fit
   # Same craft-fonts revision as the official release.yml (Chinese/Japanese glyphs).
   CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
 
