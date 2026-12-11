@@ -801,6 +801,7 @@ fn file_session() -> Session {
 }
 
 fn render(args: &[String]) -> Result<(), String> {
+    let started = std::time::Instant::now();
     let mut input = None;
     let mut output = None;
     let mut values = serde_json::Map::new();
@@ -841,6 +842,9 @@ fn render(args: &[String]) -> Result<(), String> {
     }
     let input = input.ok_or("render: missing input file")?;
     let output = output.ok_or("render: missing -o OUTPUT")?;
+    if Path::new(&input).is_dir() {
+        return Err(format!("render: `{input}` is a folder; render takes one photo file (to export several, use `run` with app.export)"));
+    }
     let mut s = if profile_folders { file_session().with_camera_profile_folders_now() } else { file_session() };
     if profile_folders {
         let r = s.execute("profiles.cameraFolders", &json!({})).map_err(|e| e.to_string())?;
@@ -903,6 +907,8 @@ fn render(args: &[String]) -> Result<(), String> {
         }
         eprintln!("lightcraft-cli: added to Apple Photos: {photos}");
     }
+    let paths: Vec<_> = sidecars.iter().map(|(path, _)| path).collect();
+    println!("{}", json!({"path": output, "width": e.width, "height": e.height, "sidecars": paths, "ms": started.elapsed().as_millis()}));
     Ok(())
 }
 
