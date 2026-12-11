@@ -2333,14 +2333,15 @@ fn narrow_chain_of_folders_app(deep: &str, size: [f32; 2]) -> Headless {
     h
 }
 
-/// The x of each folder's chevron down the chain `path` (`/a/b/c` → `/a`, `/a/b`, `/a/b/c`).
+/// The left x of each folder's chevron down the chain `path` (`/a/b/c` → `/a`, `/a/b`, `/a/b/c`).
+/// Left, not centre: craft-libs 05c38ce clips a hit area to the visible edge, which moves the centre.
 fn chevron_xs(h: &Headless, path: &str) -> Vec<f32> {
     let mut xs: Vec<f32> = Vec::new();
     let mut at = String::new();
     for name in path.split('/').filter(|n| !n.is_empty()) {
         at.push('/');
         at.push_str(name);
-        xs.push(widget(h, &format!("libraryFolderToggle:{at}")).center().x);
+        xs.push(widget(h, &format!("libraryFolderToggle:{at}")).left());
     }
     xs
 }
@@ -2356,6 +2357,9 @@ fn a_deep_chain_keeps_its_nesting_and_the_sidebar_scrolls_sideways() {
     let xs = chevron_xs(&h, deep);
     let step = xs[1] - xs[0];
     assert!(xs.len() == 26 && step > 0.0 && xs.windows(2).all(|w| (w[1] - w[0] - step).abs() < 0.5), "every level steps right by one indent: {xs:?}");
+    // an opener past the visible edge is clipped to it, not moved
+    let deepest = widget(&h, &format!("libraryFolderToggle:{deep}"));
+    assert!(deepest.right() <= sidebar_edge(&h), "the deepest opener's hit area ends at the visible edge: {deepest:?}");
     let panel = widget(&h, "panel:left_panel");
     // (the rows are as wide as the widest one, so there is something to scroll to: the deepest
     // chevron lies past the panel) while every count stays at the visible edge, whole
