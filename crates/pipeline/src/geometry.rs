@@ -249,6 +249,13 @@ impl Frame {
         out_w as f64 / r.width() * self.ow.max(self.oh)
     }
 
+    /// The oriented image's short edge over its long edge, before the crop (what [`Self::px_per_long`] counts the
+    /// long edge of): the Highlights / Shadows base's median follows it from process V30
+    /// ([`crate::local::plane_sigmas`]).
+    pub fn short_over_long(&self) -> f64 {
+        self.ow.min(self.oh) / self.ow.max(self.oh)
+    }
+
     /// Affine from output pixel coordinates to oriented-image pixel coordinates.
     pub fn out_to_oriented(&self, out_w: usize, out_h: usize) -> Affine {
         let (w, h) = (out_w as f64, out_h as f64);

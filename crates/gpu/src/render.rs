@@ -907,8 +907,10 @@ pub(crate) fn render(
     // The largest image binding is either RGB or all visible mask alphas
     // followed by the three optional chromaticity channels.
     let count = lightcraft_pipeline::masks::evaluated(&plan.settings.masks, &plan.frame, w, h).count();
-    let chroma =
-        count != 0 && local::plane_sigmas(&plan.settings, plan.px_per_long, plan.native_long as f64, req.quality, plan.lr_tone).chroma.is_some();
+    let chroma = count != 0
+        && local::plane_sigmas(&plan.settings, plan.px_per_long, plan.frame.short_over_long(), plan.native_long as f64, req.quality, plan.lr_tone)
+            .chroma
+            .is_some();
     let stride = (count + if chroma { 3 } else { 0 }).max(3);
     if n as u64 > gpu.limit() / 4 / stride as u64 {
         let rows = (gpu.limit() / 4 / stride as u64 / w.max(1) as u64) as usize;
@@ -1345,7 +1347,8 @@ fn banded(
     // pixels. Bind the actual tables once so a device limit rejects this
     // path before the CPU has run noise reduction and the other filters.
     let terms: Vec<_> = lightcraft_pipeline::masks::evaluated(&plan.settings.masks, &plan.frame, w, h).map(|m| mask_terms(&m.adjust)).collect();
-    let planes = local::plane_sigmas(&plan.settings, plan.px_per_long, plan.native_long as f64, req.quality, plan.lr_tone);
+    let planes =
+        local::plane_sigmas(&plan.settings, plan.px_per_long, plan.frame.short_over_long(), plan.native_long as f64, req.quality, plan.lr_tone);
     let present = Present {
         clarity: planes.clarity.is_some(),
         texture: planes.texture.is_some(),
@@ -2028,7 +2031,7 @@ struct Prep {
 fn prepare(cx: &mut Cx<'_>, lin: &Buf, plan: &Plan<'_>, req: &RenderRequest, planes: &mut Planes) -> Prep {
     let (w, h) = (plan.w, plan.h);
     let n = w * h;
-    let sig = local::plane_sigmas(&plan.settings, plan.px_per_long, plan.native_long as f64, req.quality, plan.lr_tone);
+    let sig = local::plane_sigmas(&plan.settings, plan.px_per_long, plan.frame.short_over_long(), plan.native_long as f64, req.quality, plan.lr_tone);
     let log_l = match &planes.log_l {
         Some(b) => b.clone(),
         None => {

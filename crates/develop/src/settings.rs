@@ -155,13 +155,18 @@ pub enum Process {
     /// V26 with the fitted camera chroma constrained along each colour ray (#3865).
     /// `ProcessVersion(27)` is reserved by pull request #5439 and renders as V26 in this build.
     V28,
+    /// V28, with the Highlights / Shadows base's median at a wide photo's pixel scale: its radius counts the long
+    /// edge at most 1.5 short edges (`craft_develop::local::base_detail_radius_capped`), so a panorama's base keeps
+    /// sky in the narrow dips of a dark ridge instead of leaving light notches there; 3:2, 4:3 and square photos are
+    /// unchanged. `ProcessVersion(29)` is reserved by pull request #5563 and renders as V28 in this build.
+    V30,
 }
 
 impl Process {
     /// Every process, oldest first (`ProcessVersion(9)` names none and renders as V8; 11 and 12 name none and
     /// render as V10; 20 and 21 name none and render as V19; 25 names none and renders as V24; 27 names none and
     /// renders as V26).
-    pub const ALL: [Process; 21] = [
+    pub const ALL: [Process; 22] = [
         Process::V1,
         Process::V2,
         Process::V3,
@@ -183,8 +188,9 @@ impl Process {
         Process::V24,
         Process::V26,
         Process::V28,
+        Process::V30,
     ];
-    pub const LATEST: Process = Process::V28;
+    pub const LATEST: Process = Process::V30;
 
     pub const fn version(self) -> ProcessVersion {
         match self {
@@ -209,6 +215,7 @@ impl Process {
             Process::V24 => ProcessVersion(24),
             Process::V26 => ProcessVersion(26),
             Process::V28 => ProcessVersion(28),
+            Process::V30 => ProcessVersion(30),
         }
     }
 }

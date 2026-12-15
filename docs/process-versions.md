@@ -34,8 +34,9 @@ stronger Light sliders, issue #196) without changing a single photo someone has 
 | **V25** *(none)* | No process has this number: a saved 25 renders as V24, and Update to Current Process moves it to the latest. |
 | **V26** | V24 plus bounded Bradford white balance at extreme tint (issue #5615). The fallback limits the requested and as-shot whites toward their untinted whites before a cone response approaches zero, avoiding the near-black render and abrupt jump at low Temperature and high positive Tint. CPU and GPU use the same matrix from `local::wb_matrix_for`. Camera-space rebalancing still takes precedence when available. V1 to V24 keep their earlier white-balance matrices. |
 | **V27** *(none)* | Reserved by open pull request #5439. A photo saved with 27 renders as V26, and Update to Current Process moves it to the latest. |
-| **V28** (the latest) | V26 plus: the camera look's chroma is bounded along each colour ray, so no channel falls as scene brightness rises, after the gamut map into any destination containing sRGB (#3865). Details below. |
+| **V28** | V26 plus: the camera look's chroma is bounded along each colour ray, so no channel falls as scene brightness rises, after the gamut map into any destination containing sRGB (#3865). Details below. |
 | **V29** *(none)* | Reserved by open pull request #5563. A photo saved with 29 renders as V28, the latest in this build. |
+| **V30** (the latest) | V28 plus: the Highlights / Shadows base's median follows a wide photo's pixel scale. Its radius counts the uncropped oriented photo's long edge at most 1.5 short edges (`craft_develop::local::base_detail_radius_capped`, craft-libs#9015), so a panorama's median is as wide as a 3:2 frame's at the same pixel scale: a 14400 × 3600 panorama at full size takes 8 px where V2 to V28 take 22. V2 to V28 count the whole long edge, so in a panorama the sky in the narrow dips of a dark ridge took the rock's base and Highlights / Shadows left light notches there. 3:2, 4:3 and square photos render as under V28. CPU and GPU take the radius from `local::plane_sigmas`. |
 
 ### V28 — camera chroma along a colour ray
 
@@ -182,6 +183,7 @@ extra field and retain their existing cached renders. No cache-version bump is n
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-23 | minor | V30: a wide photo's Highlights / Shadows median follows its pixel scale (panorama notches); V1 to V28 keep theirs. |
 | 2026-12-20 | minor | V28 keeps camera chroma monotone per channel (#3865), first claimed as 20. V1 to V26 keep the earlier interpolation; 20 and 21 render as V19, 25 as V24, 27 (#5439) as V26; 29 is reserved by #5563. |
 | 2026-12-20 | minor | V26 bounds Bradford white balance at extreme tint (#5615). V25 renders as V24 in this build. |
 | 2026-12-18 | minor | V24: Paint vignette is a flat paint of its own (#905). V1 to V23 render Paint like Color. |
