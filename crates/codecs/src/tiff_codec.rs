@@ -19,7 +19,10 @@ pub(crate) fn decode(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
             max_width: u32::MAX,
             max_height: u32::MAX,
             max_pixels: opts.max_pixels,
-            max_alloc: opts.max_pixels.saturating_mul(32),
+            // The decoded image's cap (32 bytes per allowed pixel), never below the TIFF reader's own 128 MiB
+            // default: each compressed strip or tile is read whole and must fit it too, and one can outgrow the
+            // pixels it shows (a JPEG strip's header, padding to the tile size).
+            max_alloc: opts.max_pixels.saturating_mul(32).max(128 << 20),
         },
         keep_orientation: true,
     };
