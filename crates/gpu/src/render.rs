@@ -1561,7 +1561,7 @@ struct Prep {
 fn prepare(cx: &mut Cx<'_>, lin: &Buf, plan: &Plan<'_>, req: &RenderRequest, planes: &mut Planes) -> Prep {
     let (w, h) = (plan.w, plan.h);
     let n = w * h;
-    let sig = local::plane_sigmas(&plan.settings, plan.px_per_long, plan.native_long as f64, req.quality, plan.lr_tone);
+    let sig = local::plane_sigmas(&plan.settings, plan.px_per_long, plan.frame.short_over_long(), plan.native_long as f64, req.quality, plan.lr_tone);
     let log_l = match &planes.log_l {
         Some(b) => b.clone(),
         None => {

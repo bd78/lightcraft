@@ -287,16 +287,25 @@ impl PlaneSigmas {
     }
 }
 
-/// The planes `s` needs at `px_per_long` output px per unit of the source long edge. `lr_tone`:
+/// The planes `s` needs at `px_per_long` output px per unit of the source long edge, for a source
+/// whose short edge is `short_over_long` of its long edge ([`Frame::short_over_long`]). `lr_tone`:
 /// the tone sliders run as Lightroom applies them on Apple ProRAW ([`crate::proraw::active`]).
-pub fn plane_sigmas(s: &DevelopSettings, px_per_long: f64, native_long: f64, q: Quality, lr_tone: bool) -> PlaneSigmas {
+pub fn plane_sigmas(s: &DevelopSettings, px_per_long: f64, short_over_long: f64, native_long: f64, q: Quality, lr_tone: bool) -> PlaneSigmas {
     let inner =
         craft_develop::local::plane_sigmas(&crate::bridge::to_craft_settings(s), px_per_long, native_long, crate::bridge::to_craft_quality(q));
     let base = if lr_tone && inner.base.is_some() { Some((crate::proraw::LR_CONTEXT_SIGMA * px_per_long as f32).max(1.0)) } else { inner.base };
+    // V22: a wide photo's median follows its pixel scale, not its whole long edge (a panorama's was up to 3× wider)
+    let wide_capped = s.process.process() >= lightcraft_develop::Process::V22;
     PlaneSigmas {
         base,
         base_gaussian: lr_tone,
-        base_detail: if lr_tone { 0 } else { inner.base_detail },
+        base_detail: if lr_tone {
+            0
+        } else if wide_capped {
+            craft_develop::local::base_detail_radius_capped(px_per_long, short_over_long)
+        } else {
+            inner.base_detail
+        },
         clarity: inner.clarity,
         texture: inner.texture,
         sharpen: inner.sharpen,
@@ -313,7 +322,7 @@ pub fn plane_sigmas(s: &DevelopSettings, px_per_long: f64, native_long: f64, q: 
 pub(crate) fn prepare(img: Arc<Rgb32f>, plan: &Plan<'_>, q: Quality, planes: &mut Planes) -> Prepared {
     let (s, frame, px_per_long, mattes) = (&*plan.settings, &plan.frame, plan.px_per_long, plan.mattes.as_deref());
     let log_l = planes.log_l.get_or_insert_with(|| Arc::new(timed("log_l", || img.map(log_lum)))).clone();
-    let sigmas = plane_sigmas(s, px_per_long, plan.native_long as f64, q, plan.lr_tone);
+    let sigmas = plane_sigmas(s, px_per_long, frame.short_over_long(), plan.native_long as f64, q, plan.lr_tone);
     let base_key = sigmas.base_key(s);
     let PlaneSigmas {
         base: base_sigma,

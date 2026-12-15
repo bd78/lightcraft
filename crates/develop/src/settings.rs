@@ -134,12 +134,17 @@ pub enum Process {
     V18,
     /// V18 with signed shadow samples retained through RAW joint colour noise reduction.
     V19,
+    /// V19, with the Highlights / Shadows base's median at a wide photo's pixel scale: its radius counts the long
+    /// edge at most 1.5 short edges (`craft_develop::local::base_detail_radius_capped`), so a panorama's base keeps
+    /// sky in the narrow dips of a dark ridge instead of leaving light notches there; 3:2, 4:3 and square photos are
+    /// unchanged. `ProcessVersion(20)` and `ProcessVersion(21)` name no process: a saved 20 or 21 renders as V19.
+    V22,
 }
 
 impl Process {
     /// Every process, oldest first (`ProcessVersion(9)` names none and renders as V8; 11 and 12 name none and
-    /// render as V10).
-    pub const ALL: [Process; 16] = [
+    /// render as V10; 20 and 21 name none and render as V19).
+    pub const ALL: [Process; 17] = [
         Process::V1,
         Process::V2,
         Process::V3,
@@ -156,8 +161,9 @@ impl Process {
         Process::V17,
         Process::V18,
         Process::V19,
+        Process::V22,
     ];
-    pub const LATEST: Process = Process::V19;
+    pub const LATEST: Process = Process::V22;
 
     pub const fn version(self) -> ProcessVersion {
         match self {
@@ -177,6 +183,7 @@ impl Process {
             Process::V17 => ProcessVersion(17),
             Process::V18 => ProcessVersion(18),
             Process::V19 => ProcessVersion(19),
+            Process::V22 => ProcessVersion(22),
         }
     }
 }

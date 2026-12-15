@@ -601,7 +601,7 @@ pub fn plan<'a>(src: &Rgb32f, info: &SourceInfo, s: &'a DevelopSettings, req: &R
                 let (pw, ph) = proxy(AIRLIGHT_PROXY_EDGE);
                 fixed_air = Some(local::frame_airlight(src, info, s, &frame, pw, ph));
             }
-            if lr_tone && local::plane_sigmas(s, px_per_long, native_long as f64, req.quality, true).base.is_some() {
+            if lr_tone && local::plane_sigmas(s, px_per_long, frame.short_over_long(), native_long as f64, req.quality, true).base.is_some() {
                 let (pw, ph) = proxy(CONTEXT_PROXY_EDGE);
                 frame_context = Some(local::frame_context(src, info, s, &frame, pw, ph));
             }
