@@ -971,6 +971,7 @@ pub(crate) fn rule_text(p: &Photo) -> String {
         &m.city,
         &m.state,
         &m.country,
+        &m.country_code,
         &m.alt_text,
         &p.format,
         &m.keywords.join(" "),

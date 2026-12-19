@@ -121,6 +121,7 @@ pub(super) fn info(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
             ("City", "city", &m.city),
             ("State / Province", "state", &m.state),
             ("Country", "country", &m.country),
+            ("ISO Country Code", "countryCode", &m.country_code),
         ] {
             meta_field(app, ui, label, key, value, 1, mixed.contains(&key), &targets);
         }
@@ -397,7 +398,7 @@ impl FieldEdit {
 }
 
 /// The Info panel's text fields, by their `photo.setMeta` key.
-const META_TEXT_KEYS: [&str; 12] = [
+const META_TEXT_KEYS: [&str; 13] = [
     "title",
     "caption",
     "altText",
@@ -410,6 +411,7 @@ const META_TEXT_KEYS: [&str; 12] = [
     "city",
     "state",
     "country",
+    "countryCode",
 ];
 
 /// The value of one of [`META_TEXT_KEYS`].
@@ -427,6 +429,7 @@ fn meta_text<'a>(m: &'a lightcraft_catalog::Meta, key: &str) -> Option<&'a str> 
         "city" => &m.city,
         "state" => &m.state,
         "country" => &m.country,
+        "countryCode" => &m.country_code,
         _ => return None,
     })
 }
