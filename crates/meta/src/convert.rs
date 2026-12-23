@@ -126,6 +126,9 @@ pub(crate) fn to_craft(m: &Metadata) -> craft_metadata::Metadata {
         regions: m.regions.iter().map(region_to_craft).collect(),
         focus: m.focus.as_ref().map(focus_to_craft),
         fuji_recipe: None,
+        // not part of LightCraft's metadata: nothing is written for them
+        country_code: None,
+        credit: None,
     }
 }
 
