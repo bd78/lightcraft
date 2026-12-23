@@ -1,7 +1,7 @@
 // Frozen application writer, test-only parity oracle.
 // Source: storytold/lightcraft main 2dcb258ba40738230a07484a95eb27dc84ed66fe.
 // Original DNG writer: Brandon Thomas (05450c79); lossy/rendered paths:
-// Andrew Frahn (cc3eb1c8, a1d7c488), with subsequent fixes preserved verbatim.
+// Andrew Frahn (cc3eb1c8, a1d7c488), with subsequent fixes preserved verbatim, except that WhiteLevel is always LONG.
 //! Writing DNG files from a [`RawImage`] (uncompressed or lossless-JPEG tiles), used for DNG export and for
 //! bit-exact decoder round-trip tests. The raw image is stored in IFD0 (allowed by DNG 1.7 §"File Structure").
 
@@ -245,9 +245,8 @@ pub fn write_dng(raw: &RawImage, opts: &DngWriteOptions) -> Result<Vec<u8>> {
     if !b.delta_v.is_empty() {
         ifd.set(t::BLACK_LEVEL_DELTA_V, Value::SRational(b.delta_v.iter().map(|&v| srational(v as f64)).collect()));
     }
-    // WhiteLevel is SHORT/LONG for float data too, as craft-raw writes it since craft-libs 05c38ceb (its own
-    // frozen copy changed the same way); the oracle only sees whole-number whites.
     let white: Vec<u32> = (0..cpp).map(|s| raw.white_at(s).round().clamp(0.0, u32::MAX as f32) as u32).collect();
+    // DNG allows only SHORT or LONG here; the shared writer stores LONG for float data too
     ifd.set(t::WHITE_LEVEL, Value::Long(white));
     let a = raw.active_area;
     ifd.set(t::ACTIVE_AREA, Value::Long(vec![a.y as u32, a.x as u32, (a.y + a.height) as u32, (a.x + a.width) as u32]));
