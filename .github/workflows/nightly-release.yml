@@ -15,7 +15,7 @@ concurrency:
 
 env:
   INTEGRATION_BRANCH: rel/integration
-  FEATURE_BRANCHES: integration lrc-map-left-column experiment/installed-dcp-on-main LR-MERGE-PANO-seam-overshoot LR-MERGE-PANO-wide-tone-base
+  FEATURE_BRANCHES: integration LR-MERGE-PANO-wide-tone-base-v29 LRC-MAP-ISO-COUNTRY-CODE LRC-MAP-APPLY-PLACE LRC-MAP-PLACES-FILE LR-PROF-CAMERA-FOLDERS
   # Same craft-fonts revision as the official release.yml (Chinese/Japanese glyphs).
   CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
 
