@@ -151,9 +151,48 @@ fn tab_out_of_the_field_keeps_the_list() {
     assert!(widget(&h, "map:search:hit:0").is_some(), "the result is there to reach");
 }
 
+/// Given a search that waits for the places file, Then the text there is now is looked up again, unless the list was
+/// closed; and results of the other place names are replaced when the source changes.
+#[test]
+fn a_search_is_repeated_when_the_places_are_ready_and_when_their_source_changes() {
+    let mut h = demo();
+    let labels = |h: &Headless| h.app.ui.map.search_hits.iter().map(|x| x.label.clone()).collect::<Vec<_>>();
+    // (typed coordinates answer without a places file)
+    h.app.ui.map.search = "1, 1".into();
+    h.app.ui.map.search_loading = true;
+    frames(&mut h, 2);
+    assert!(!h.app.ui.map.search_loading && labels(&h).len() == 1, "asked again");
+    let fresh = labels(&h);
+    h.app.ui.map.search_hits[0].label = "from the old names".into();
+    frames(&mut h, 2);
+    assert_ne!(labels(&h), fresh, "kept while the source is the same");
+    h.app.run("map.placeSource", json!({"all": true})).unwrap();
+    frames(&mut h, 2);
+    assert_eq!(labels(&h), fresh, "looked up in the new source");
+    // Return pressed while the places load goes to the first one, once
+    (h.app.ui.map.search_loading, h.app.ui.map.search_go) = (true, true);
+    frames(&mut h, 2);
+    assert_eq!(h.app.ui.map.search_pin.as_ref().map(|p| p.label.clone()), fresh.first().cloned());
+    assert!(!h.app.ui.map.search_go);
+    // Esc gives the search up
+    click(&mut h, "map:search");
+    (h.app.ui.map.search_loading, h.app.ui.map.search_go) = (true, true);
+    h.app.synthetic.push(egui::Event::Key {
+        key: egui::Key::Escape,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    });
+    frames(&mut h, 3);
+    assert!(!h.app.ui.map.search_loading && labels(&h).is_empty() && h.app.ui.map.search_pin.is_none());
+}
+
 /// Pin a place the way picking it from the list does, so the box under the field is there.
 fn pin(h: &mut Headless, place: FoundPlace) {
     let hit = Hit { label: place.name.clone(), lat: place.lat, lon: place.lon, kind: Kind::Place, zoom: 15.0, place: Some(place) };
+    // a pick fills the field with its label, as the list does
+    h.app.ui.map.search = hit.label.clone();
     search::go_to(&mut h.app.ui.map, hit, 19.0);
     frames(h, 2);
 }
@@ -169,6 +208,7 @@ fn louvre() -> FoundPlace {
         country: "France".into(),
         country_code: "FR".into(),
         area: false,
+        clear_place: false,
     }
 }
 
@@ -250,6 +290,38 @@ fn a_towns_centre_is_given_as_gps_only_after_asking() {
     assert!(gps(&h).is_some(), "set after the yes");
 }
 
+/// Given typed coordinates pinned (no place text), When Set GPS is clicked on a photo that has a city, Then the
+/// replace question comes first and the yes clears the old place text as well as setting the position.
+#[test]
+fn typed_coordinates_ask_then_replace_the_position_and_wipe_the_old_place_text() {
+    let mut h = demo();
+    let id = h.app.session.visible_cloned()[0].0;
+    h.app.run("photo.setMeta", json!({"ids": [id], "city": "Lyon", "country": "France", "gps": null})).unwrap();
+    h.app.run("library.select", json!({"ids": [id]})).unwrap();
+    pin(
+        &mut h,
+        FoundPlace {
+            name: "48.0, 2.0".into(),
+            lat: 48.0,
+            lon: 2.0,
+            location: String::new(),
+            city: String::new(),
+            state: String::new(),
+            country: String::new(),
+            country_code: String::new(),
+            clear_place: true,
+            ..louvre()
+        },
+    );
+    click(&mut h, "map:search:apply");
+    let meta = |h: &Headless| h.app.session.catalog.photo(lightcraft_catalog::PhotoId(id)).unwrap().meta.clone();
+    assert_eq!(meta(&h).city, "Lyon", "asked before the old text is wiped");
+    assert!(widget(&h, "map:search:replace").is_some(), "the question is shown");
+    click(&mut h, "map:search:replace");
+    let m = meta(&h);
+    assert!(m.gps.is_some() && m.city.is_empty() && m.country.is_empty(), "the position is set and the old text is gone");
+}
+
 /// Given a place pinned, When the pin is cleared with Esc, Then the box is gone and the question with it.
 #[test]
 fn clearing_the_pin_drops_the_box() {
@@ -259,6 +331,53 @@ fn clearing_the_pin_drops_the_box() {
     h.app.ui.map.search_pin = None;
     frames(&mut h, 2);
     assert!(widget(&h, "map:search:apply").is_none());
+}
+
+/// Given the saved setting says All places, When the app starts, Then the session uses the places file; and a
+/// change made through `map.placeSource` is saved with the settings.
+#[test]
+fn the_place_names_choice_is_kept_with_the_settings() {
+    let mut h = demo();
+    assert!(!h.app.session.place_names.all, "Towns of 15,000+ is the default");
+    h.app.ui.settings.map_places_all = true;
+    h.app.places_synced = false;
+    frames(&mut h, 2);
+    assert!(h.app.session.place_names.all, "taken from the settings at launch");
+    h.app.run("map.placeSource", json!({"all": false})).unwrap();
+    frames(&mut h, 2);
+    assert!(!h.app.ui.settings.map_places_all, "a change by command is saved with the settings");
+    // the copy in the settings can't be changed on its own: the engine's choice would win at the next frame
+    let r = h.request("ui.set", json!({"settings": {"mapPlacesAll": true}}), T);
+    assert!(r["ok"] == false && r["error"].as_str().is_some_and(|e| e.contains("map.placeSource")), "{r}");
+}
+
+/// Settings ▸ Map shows the place names' state on every frame: looking records no command, choosing does.
+#[test]
+fn looking_at_the_place_names_setting_records_no_command() {
+    let mut h = demo();
+    h.app.run("app.settings", json!({"tab": "map"})).unwrap();
+    let recorded = |h: &Headless| h.app.session.journal.iter().filter(|(id, _)| id == "map.placeSource").count();
+    frames(&mut h, 10);
+    assert!(widget(&h, "settings:placeNames:all").is_some(), "the choice is drawn");
+    assert_eq!(recorded(&h), 0);
+    h.app.run("map.placeSource", json!({"all": true})).unwrap();
+    assert_eq!(recorded(&h), 1);
+}
+
+/// Given a place pinned, When another text is typed and the list closed without a choice, Then the box still names the
+/// place it would apply.
+#[test]
+fn the_box_names_the_pinned_place_after_another_text_is_typed() {
+    let mut h = demo();
+    h.view.ctx.enable_accesskit();
+    pin(&mut h, louvre());
+    h.app.ui.map.search = "1, 1".into();
+    frames(&mut h, 3);
+    assert!(widget(&h, "map:search:apply").is_some());
+    let label = h.app.ui.map.search_pin.as_ref().unwrap().label.clone();
+    let tree = h.view.accesskit.as_ref().expect("an accessibility tree");
+    let named = tree.nodes.iter().any(|(_, n)| n.role() == egui::accesskit::Role::Label && n.label().or(n.value()) == Some(label.as_str()));
+    assert!(named, "{label}");
 }
 
 /// The longest question (text replaced for one photo, an area's centre given to another) fits in its box: the map's
