@@ -15,7 +15,7 @@ concurrency:
 
 env:
   INTEGRATION_BRANCH: rel/integration
-  FEATURE_BRANCHES: integration-pin-10190 LRC-MAP-APPLY-PLACE LRC-MAP-PLACES-FILE LR-PROF-CAMERA-FOLDERS
+  FEATURE_BRANCHES: integration-pin-10190 LR-MERGE-PANO-wide-tone-base-main LRC-MAP-APPLY-PLACE LRC-MAP-PLACES-FILE LR-PROF-CAMERA-FOLDERS
   # Same craft-fonts revision as the official release.yml (Chinese/Japanese glyphs).
   CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
 
